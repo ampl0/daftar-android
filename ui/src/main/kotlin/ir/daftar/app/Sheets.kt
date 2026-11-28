@@ -672,3 +672,104 @@ fun LearnTemplateSheet(
         }
     }
 }
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun EditTransactionSheet(
+    vm: AppViewModel,
+    state: UiState,
+    tx: Transaction,
+    onDismiss: () -> Unit,
+) {
+    var amount by remember { mutableStateOf(
+        Money.format(tx.amountRial, state.prefs.currency, false).replace(",", "")
+    ) }
+    var direction by remember { mutableStateOf(tx.direction) }
+    var accountId by remember { mutableStateOf(tx.accountId) }
+    var categoryId by remember { mutableStateOf(tx.categoryId) }
+    var reason by remember { mutableStateOf(tx.reason ?: "") }
+    var merchant by remember { mutableStateOf(tx.merchant ?: "") }
+    var note by remember { mutableStateOf(tx.note ?: "") }
+    val rial = Money.parseUserInput(amount, state.prefs.currency)
+
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(Modifier.fillMaxWidth().padding(20.dp).verticalScroll(rememberScrollState())) {
+            Text("ویرایش تراکنش", style = MaterialTheme.typography.headlineSmall)
+            Spacer(Modifier.height(10.dp))
+            OutlinedTextField(
+                value = amount,
+                onValueChange = { amount = it },
+                label = { Text("مبلغ") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+            )
+            Spacer(Modifier.height(8.dp))
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(
+                    listOf(TxDirection.EXPENSE, TxDirection.INCOME, TxDirection.TRANSFER, TxDirection.FEE),
+                ) { d ->
+                    Pill(
+                        when (d) {
+                            TxDirection.EXPENSE -> "هزینه"
+                            TxDirection.INCOME -> "درآمد"
+                            TxDirection.TRANSFER -> "انتقال"
+                            TxDirection.FEE -> "کارمزد"
+                            else -> d.name
+                        },
+                        direction == d,
+                    ) { direction = d }
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            if (state.accounts.isNotEmpty()) {
+                Text("حساب", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.height(4.dp))
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(state.accounts) { acc ->
+                        Pill(acc.title, accountId == acc.id) { accountId = acc.id }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+            }
+            if (state.categories.isNotEmpty()) {
+                Text("دسته", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.height(4.dp))
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(state.categories) { cat ->
+                        Pill(cat.title, categoryId == cat.id) { categoryId = cat.id }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+            }
+            OutlinedTextField(value = reason, onValueChange = { reason = it }, label = { Text("علت") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(value = merchant, onValueChange = { merchant = it }, label = { Text("فروشنده/طرف حساب") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(value = note, onValueChange = { note = it }, label = { Text("یادداشت") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            Spacer(Modifier.height(16.dp))
+            Button(
+                onClick = {
+                    val value = rial
+                    if (value != null && value > 0) {
+                        vm.updateTransaction(
+                            id = tx.id,
+                            amountRial = value,
+                            direction = direction,
+                            occurredAt = tx.occurredAt,
+                            accountId = accountId,
+                            categoryId = categoryId,
+                            reason = reason,
+                            merchant = merchant.ifBlank { null },
+                            note = note.ifBlank { null },
+                        )
+                    }
+                    onDismiss()
+                },
+                enabled = rial != null && rial > 0,
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("ذخیره تغییرات") }
+            Spacer(Modifier.height(20.dp))
+        }
+    }
+}

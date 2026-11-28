@@ -50,6 +50,15 @@ import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.LocalDate
 
+/** What a delete can be undone for; carried in the snackbar. */
+sealed interface UndoItem {
+    val label: String
+}
+
+data class UndoItemForTransaction(val transactionId: String) : UndoItem {
+    override val label: String = "تراکنش"
+}
+
 data class UiState(
     val loading: Boolean = true,
     val prefs: AppPreferences = AppPreferences(),
@@ -72,6 +81,7 @@ data class UiState(
     val sms: List<SmsRaw> = emptyList(),
     val selectedMonth: JalaliDate = JalaliDate.today(Zones.IRAN),
     val toast: String? = null,
+    val pendingUndo: UndoItem? = null,
 ) {
     val monthKey: String get() = selectedMonth.periodKey()
     val totalBalance: Long get() = balances.values.sum()
@@ -210,7 +220,102 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun deleteTransaction(id: String) {
         viewModelScope.launch {
             ledger.softDelete(id)
-            _ui.update { it.copy(toast = "حذف شد") }
+            _ui.update {
+                it.copy(
+                    toast = "تراکنش حذف شد",
+                    pendingUndo = UndoItemForTransaction(id),
+                )
+            }
+        }
+    }
+
+    /** Restores the most recently soft-deleted row (Undo in the snackbar). */
+    fun performUndo() {
+        val undo = _ui.value.pendingUndo ?: return
+        viewModelScope.launch {
+            when (undo) {
+                is UndoItemForTransaction -> ledger.restore(undo.transactionId)
+            }
+            _ui.update { it.copy(toast = "بازگردانده شد", pendingUndo = null) }
+        }
+    }
+
+    fun clearUndo() = _ui.update { it.copy(pendingUndo = null) }
+
+    /** Edits the correctable fields of a transaction. */
+    fun updateTransaction(
+        id: String,
+        amountRial: Long,
+        direction: TxDirection,
+        occurredAt: Instant,
+        accountId: String?,
+        categoryId: String?,
+        reason: String?,
+        merchant: String?,
+        note: String?,
+    ) {
+        viewModelScope.launch {
+            val updated = ledger.editTransaction(
+                transactionId = id,
+                amountRial = amountRial,
+                direction = direction,
+                occurredAt = occurredAt,
+                accountId = accountId,
+                categoryId = categoryId,
+                reason = reason,
+                merchant = merchant,
+                note = note,
+            )
+            _ui.update { it.copy(toast = if (updated != null) "تراکنش ویرایش شد" else "تراکنش پیدا نشد") }
+        }
+    }
+
+    fun deleteBill(id: String) {
+        viewModelScope.launch {
+            plans.deleteBill(id)
+            _ui.update { it.copy(toast = "قبض حذف شد") }
+        }
+    }
+
+    fun deleteCredit(id: String) {
+        viewModelScope.launch {
+            plans.deleteCredit(id)
+            _ui.update { it.copy(toast = "اعتبار حذف شد") }
+        }
+    }
+
+    fun deleteObligation(id: String) {
+        viewModelScope.launch {
+            plans.deleteObligation(id)
+            _ui.update { it.copy(toast = "بدهی حذف شد") }
+        }
+    }
+
+    fun deleteRule(id: String) {
+        viewModelScope.launch {
+            plans.deleteRule(id)
+            _ui.update { it.copy(toast = "قانون حذف شد") }
+        }
+    }
+
+    fun deleteAccount(id: String) {
+        viewModelScope.launch {
+            ledger.deleteAccount(id)
+            _ui.update { it.copy(toast = "حساب حذف شد") }
+        }
+    }
+
+    fun updateCategory(id: String, title: String, kind: ir.daftar.core.model.CategoryKind, colorArgb: Long, budgetToman: Long) {
+        viewModelScope.launch {
+            ledger.updateCategory(id, title, kind, colorArgb, budgetToman * 10)
+            _ui.update { it.copy(toast = "دسته ذخیره شد") }
+        }
+    }
+
+    fun archiveCategory(id: String) {
+        viewModelScope.launch {
+            ledger.archiveCategory(id)
+            _ui.update { it.copy(toast = "دسته حذف شد") }
         }
     }
 
@@ -473,6 +578,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             ledger.deleteEverything()
             ledger.ensureSeeded()
+            ir.daftar.ingest.DnaStore.clear(context)
             _ui.update { it.copy(toast = "همه داده‌ها پاک شد") }
         }
     }

@@ -29,6 +29,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import ir.daftar.app.ui.EmptyHint
 import ir.daftar.app.ui.LabeledValue
+import ir.daftar.app.ui.MoneyText
 import ir.daftar.app.ui.Pill
 import ir.daftar.app.ui.SectionCard
 import ir.daftar.app.ui.SettingSwitch
@@ -189,14 +190,32 @@ fun MoreScreen(vm: AppViewModel, state: UiState, onOpenReview: () -> Unit) {
                 if (state.categories.isEmpty()) {
                     EmptyHint("هنوز دسته‌ای نداری.")
                 }
-                state.categories.take(8).forEach { category ->
+                state.categories.take(12).forEach { category ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(category.title, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                         Text(category.kind.label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (category.id.startsWith("cat-user-")) {
+                            ir.daftar.app.ui.DeleteIconButton { vm.archiveCategory(category.id) }
+                        }
                     }
                 }
                 Spacer(Modifier.height(8.dp))
                 Button(onClick = { showAddCategory = true }, modifier = Modifier.fillMaxWidth()) { Text("دسته جدید") }
+            }
+
+            SectionCard(title = "حساب‌ها") {
+                if (state.accounts.isEmpty()) {
+                    EmptyHint("حسابی ثبت نشده.")
+                }
+                state.accounts.forEach { account ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(account.title, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                        MoneyText(account.openingBalanceRial, state.prefs, style = MaterialTheme.typography.bodySmall)
+                        if (account.id != "acc-cash") {
+                            ir.daftar.app.ui.DeleteIconButton { vm.deleteAccount(account.id) }
+                        }
+                    }
+                }
             }
         }
 

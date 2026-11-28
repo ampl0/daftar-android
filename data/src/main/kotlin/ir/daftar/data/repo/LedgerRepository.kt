@@ -4,6 +4,7 @@ import ir.daftar.core.model.Account
 import ir.daftar.core.model.AccountKind
 import ir.daftar.core.model.AuditAction
 import ir.daftar.core.model.Category
+import ir.daftar.core.model.CategoryKind
 import ir.daftar.core.model.Counterparty
 import ir.daftar.core.model.ReasonStatus
 import ir.daftar.core.model.Transaction
@@ -66,6 +67,11 @@ class LedgerRepository(
         audit("account", account.id, AuditAction.UPDATE, account.title)
     }
 
+    suspend fun deleteAccount(accountId: String) {
+        db.accountDao().delete(accountId)
+        audit("account", accountId, AuditAction.DELETE, "")
+    }
+
     suspend fun saveCategory(category: Category) {
         db.categoryDao().upsert(category.toEntity())
         audit("category", category.id, AuditAction.UPDATE, category.title)
@@ -90,6 +96,18 @@ class LedgerRepository(
         )
         saveCategory(category)
         return category
+    }
+
+    /** Renames/recolours an existing category. */
+    suspend fun updateCategory(id: String, title: String, kind: CategoryKind, colorArgb: Long, budgetRial: Long) {
+        val existing = db.categoryDao().byId(id)?.toModel() ?: return
+        saveCategory(existing.copy(title = title.trim().ifBlank { existing.title }, kind = kind, colorArgb = colorArgb, budgetRial = budgetRial))
+    }
+
+    /** Archives (hides) a category; transactions keep their reference. */
+    suspend fun archiveCategory(id: String) {
+        db.categoryDao().archive(id)
+        audit("category", id, AuditAction.DELETE, "archive")
     }
 
     suspend fun saveCounterparty(counterparty: Counterparty) {
@@ -144,6 +162,44 @@ class LedgerRepository(
     suspend fun softDelete(transactionId: String) {
         db.transactionDao().softDelete(transactionId, System.currentTimeMillis())
         audit("transaction", transactionId, AuditAction.DELETE, "")
+    }
+
+    /** Undo a soft-delete. */
+    suspend fun restore(transactionId: String) {
+        db.transactionDao().restore(transactionId, System.currentTimeMillis())
+        audit("transaction", transactionId, AuditAction.UPDATE, "restore")
+    }
+
+    /** Edits the user-correctable fields of a transaction without touching identity. */
+    suspend fun editTransaction(
+        transactionId: String,
+        amountRial: Long,
+        direction: TxDirection,
+        occurredAt: Instant,
+        accountId: String?,
+        categoryId: String?,
+        reason: String?,
+        merchant: String?,
+        note: String?,
+    ): Transaction? {
+        val current = db.transactionDao().byId(transactionId)?.toModel() ?: return null
+        val effectiveReason = reason?.trim()?.takeIf { it.isNotEmpty() }
+        val updated = current.copy(
+            amountRial = amountRial,
+            direction = direction,
+            occurredAt = occurredAt,
+            accountId = accountId,
+            categoryId = categoryId,
+            reason = effectiveReason ?: current.reason,
+            reasonStatus = if (effectiveReason != null) ReasonStatus.CONFIRMED else current.reasonStatus,
+            merchant = merchant,
+            note = note,
+            source = if (current.source == TxSource.SMS) TxSource.SMS else current.source,
+            updatedAt = Instant.now(),
+        )
+        db.transactionDao().upsert(updated.toEntity())
+        audit("transaction", transactionId, AuditAction.UPDATE, "edit")
+        return updated
     }
 
     suspend fun saveSplits(transactionId: String, splits: List<TransactionSplit>) {

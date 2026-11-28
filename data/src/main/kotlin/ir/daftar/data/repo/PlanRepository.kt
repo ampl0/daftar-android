@@ -69,6 +69,11 @@ class PlanRepository(
 
     suspend fun billByKey(key: String): Bill? = db.billDao().byKey(key)?.toModel()
 
+    suspend fun deleteBill(billId: String) {
+        db.billDao().delete(billId)
+        ledger.audit("bill", billId, AuditAction.DELETE, "")
+    }
+
     suspend fun billById(id: String): Bill? = db.billDao().byId(id)?.toModel()
 
     suspend fun markBillPaid(
@@ -120,6 +125,11 @@ class PlanRepository(
     suspend fun saveRule(rule: RecurringRule) {
         db.planDao().upsertRule(rule.toEntity())
         ledger.audit("recurring", rule.id, AuditAction.UPDATE, rule.title)
+    }
+
+    suspend fun deleteRule(ruleId: String) {
+        db.planDao().deleteRule(ruleId)
+        ledger.audit("recurring", ruleId, AuditAction.DELETE, "")
     }
 
     /**
@@ -209,6 +219,11 @@ class PlanRepository(
         ledger.audit("credit", credit.id, AuditAction.UPDATE, credit.title)
     }
 
+    suspend fun deleteCredit(creditId: String) {
+        db.planDao().deleteCredit(creditId)
+        ledger.audit("credit", creditId, AuditAction.DELETE, "")
+    }
+
     suspend fun spendCredit(creditId: String, amountRial: Long, categoryId: String?, note: String?): Boolean {
         val current = db.planDao().creditById(creditId)?.toModel() ?: return false
         if (amountRial <= 0 || current.remainingRial <= 0) return false
@@ -244,6 +259,11 @@ class PlanRepository(
     suspend fun saveObligation(obligation: Obligation) {
         db.planDao().upsertObligation(obligation.toEntity())
         ledger.audit("obligation", obligation.id, AuditAction.UPDATE, obligation.title)
+    }
+
+    suspend fun deleteObligation(obligationId: String) {
+        db.planDao().deleteObligation(obligationId)
+        ledger.audit("obligation", obligationId, AuditAction.DELETE, "")
     }
 
     suspend fun payObligation(obligationId: String, amountRial: Long, accountId: String?) {

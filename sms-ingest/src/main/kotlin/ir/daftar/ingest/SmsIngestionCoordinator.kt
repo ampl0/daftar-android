@@ -86,7 +86,7 @@ class SmsIngestionCoordinator(
             return IngestOutcome.Ignored("sender_not_enabled")
         }
 
-        val pipeline = SmsPipeline(RuleBasedExtractor(sms.templateRegistry(), zone))
+        val pipeline = SmsPipeline(RuleBasedExtractor(sms.templateRegistry(), zone, DnaStore.get(context)))
         val result = pipeline.process(input, providerId)
         val extraction = result.extraction
 
@@ -157,6 +157,9 @@ class SmsIngestionCoordinator(
 
         db.smsDao().markProcessed(smsId)
         extraction.templateId?.let { sms.bumpTemplate(it) }
+
+        // Remember the family so an unknown bank becomes extractable over time.
+        DnaStore.persist(context)
 
         return when {
             extraction.messageType == MessageType.UNKNOWN || needsReview ->

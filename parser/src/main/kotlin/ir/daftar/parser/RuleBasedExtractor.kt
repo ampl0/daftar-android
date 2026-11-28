@@ -14,6 +14,8 @@ import java.time.ZoneId
 class RuleBasedExtractor(
     val templates: TemplateRegistry = TemplateRegistry(TemplateRegistry.builtIns()),
     private val zone: ZoneId = Zones.IRAN,
+    /** Optional on-device DNA learner; when present it learns families and aids extraction. */
+    val dna: DnaClusterer? = null,
 ) : SmsExtractor {
 
     override val id: String = "rule-based"
@@ -83,7 +85,14 @@ class RuleBasedExtractor(
         }
 
         if (extraction == null) {
-            return Extraction(
+            // 3b) DNA tier: a family we have seen enough times, even from an unknown bank,
+            //     can be extracted deterministically by its compiled skeleton.
+            val dnaGuess = dna?.extract(normalized, input.receivedAt)
+            if (dnaGuess != null) {
+                dna?.observe(normalized, input.address, dnaGuess)
+                return dnaGuess
+            }
+            val unknown = Extraction(
                 messageType = if (classified.type == MessageType.UNKNOWN) MessageType.UNKNOWN else classified.type,
                 confidence = classified.confidence.coerceAtMost(0.3),
                 source = ExtractionSource.RULE_TEMPLATE,
@@ -92,8 +101,10 @@ class RuleBasedExtractor(
                 occurredAt = input.receivedAt,
                 hasExternalLink = ExternalLinks.has(normalized),
             )
+            // Record what we saw so the family can be learned over time.
+            dna?.observe(normalized, input.address, null)
+            return unknown
         }
-
         // 4) Apply template boost / issuer label without touching money fields.
         var result = extraction
         if (templateBoost > 0 && result.messageType == recognized?.rule?.messageType) {
@@ -109,6 +120,7 @@ class RuleBasedExtractor(
                 reviewReasons = (result.reviewReasons + ReviewFlags.AMOUNT_MISSING).distinct(),
             )
         }
+        dna?.observe(normalized, input.address, result)
         return result
     }
 }

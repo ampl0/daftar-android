@@ -421,6 +421,7 @@ fun TransactionsScreen(vm: AppViewModel, state: UiState) {
     var query by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf("all") }
     var selected by remember { mutableStateOf<ir.daftar.core.model.Transaction?>(null) }
+    var editing by remember { mutableStateOf<ir.daftar.core.model.Transaction?>(null) }
 
     val filtered = remember(state.transactions, query, filter) {
         state.transactions.filter { tx ->
@@ -491,7 +492,15 @@ fun TransactionsScreen(vm: AppViewModel, state: UiState) {
             onReason = {
                 selected = null
             },
+            onEdit = {
+                editing = tx
+                selected = null
+            },
         )
+    }
+
+    editing?.let { tx ->
+        EditTransactionSheet(vm = vm, state = state, tx = tx, onDismiss = { editing = null })
     }
 }
 
@@ -503,6 +512,7 @@ private fun TransactionDetailSheet(
     onDismiss: () -> Unit,
     onDelete: () -> Unit,
     onReason: () -> Unit,
+    onEdit: () -> Unit,
 ) {
     androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.padding(20.dp)) {
@@ -526,10 +536,22 @@ private fun TransactionDetailSheet(
             }
             Spacer(Modifier.height(16.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                androidx.compose.material3.Button(onClick = onReason, modifier = Modifier.weight(1f)) {
+                androidx.compose.material3.Button(onClick = onEdit, modifier = Modifier.weight(1f)) {
+                    Text("ویرایش")
+                }
+                androidx.compose.material3.OutlinedButton(onClick = onReason, modifier = Modifier.weight(1f)) {
                     Text("ویرایش علت")
                 }
-                androidx.compose.material3.OutlinedButton(onClick = onDelete, modifier = Modifier.weight(1f)) {
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                androidx.compose.material3.OutlinedButton(
+                    onClick = onDelete,
+                    modifier = Modifier.weight(1f),
+                    colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error,
+                    ),
+                ) {
                     Text("حذف")
                 }
             }

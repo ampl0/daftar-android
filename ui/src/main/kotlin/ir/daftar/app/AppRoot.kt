@@ -102,10 +102,25 @@ fun AppRoot(
         }
     }
 
-    LaunchedEffect(state.toast) {
+    LaunchedEffect(state.toast, state.pendingUndo) {
         val message = state.toast ?: return@LaunchedEffect
-        snackbar.showSnackbar(message)
+        val undo = state.pendingUndo
+        val result = if (undo != null) {
+            snackbar.showSnackbar(
+                message = message,
+                actionLabel = "بازگرداندن",
+                duration = androidx.compose.material3.SnackbarDuration.Long,
+            )
+        } else {
+            snackbar.showSnackbar(message)
+            null
+        }
         vm.clearToast()
+        if (result == androidx.compose.material3.SnackbarResult.ActionPerformed) {
+            vm.performUndo()
+        } else {
+            vm.clearUndo()
+        }
     }
 
     if (state.prefs.appLockEnabled && !unlocked) {

@@ -101,6 +101,7 @@ fun PlansScreen(vm: AppViewModel, state: UiState) {
                                     TextButton(onClick = { vm.markBillPaid(bill.id) }) { Text("پرداخت شد") }
                                 }
                             }
+                            ir.daftar.app.ui.DeleteIconButton { vm.deleteBill(bill.id) }
                         }
                     }
                 }
@@ -128,6 +129,7 @@ fun PlansScreen(vm: AppViewModel, state: UiState) {
                                 )
                             }
                             rule.amountRial?.let { MoneyText(it, state.prefs, style = MaterialTheme.typography.bodyMedium) }
+                            ir.daftar.app.ui.DeleteIconButton { vm.deleteRule(rule.id) }
                         }
                         occurrences.forEach { occurrence ->
                             Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -182,6 +184,7 @@ fun PlansScreen(vm: AppViewModel, state: UiState) {
                                     Text("خرج شد", style = MaterialTheme.typography.labelMedium)
                                 }
                             }
+                            ir.daftar.app.ui.DeleteIconButton { vm.deleteCredit(credit.id) }
                         }
                     }
                 }
@@ -230,6 +233,7 @@ fun PlansScreen(vm: AppViewModel, state: UiState) {
                                     )
                                 }
                                 MoneyText(obligation.remainingRial, state.prefs)
+                                ir.daftar.app.ui.DeleteIconButton { vm.deleteObligation(obligation.id) }
                             }
                             Spacer(Modifier.height(8.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

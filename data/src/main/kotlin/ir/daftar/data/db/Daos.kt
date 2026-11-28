@@ -48,6 +48,9 @@ interface CategoryDao {
     @Upsert
     suspend fun upsert(entity: CategoryEntity)
 
+    @Query("UPDATE categories SET archived = 1 WHERE id = :id")
+    suspend fun archive(id: String)
+
     @Query("SELECT COUNT(*) FROM categories")
     suspend fun count(): Int
 }
@@ -99,6 +102,9 @@ interface TransactionDao {
     @Query("UPDATE transactions SET deletedAt = :at, updatedAt = :at WHERE id = :id")
     suspend fun softDelete(id: String, at: Long)
 
+    @Query("UPDATE transactions SET deletedAt = NULL, updatedAt = :at WHERE id = :id")
+    suspend fun restore(id: String, at: Long)
+
     @Query("DELETE FROM transactions")
     suspend fun deleteAll()
 }
@@ -132,6 +138,9 @@ interface BillDao {
     @Upsert
     suspend fun upsert(entity: BillEntity)
 
+    @Query("DELETE FROM bills WHERE id = :id")
+    suspend fun delete(id: String)
+
     @Query("SELECT COUNT(*) FROM bills")
     suspend fun count(): Int
 }
@@ -146,6 +155,9 @@ interface PlanDao {
 
     @Upsert
     suspend fun upsertRule(entity: RecurringRuleEntity)
+
+    @Query("DELETE FROM recurring_rules WHERE id = :id")
+    suspend fun deleteRule(id: String)
 
     @Query("SELECT * FROM recurring_occurrences WHERE ruleId = :ruleId")
     suspend fun occurrencesForRule(ruleId: String): List<RecurringOccurrenceEntity>
@@ -168,6 +180,9 @@ interface PlanDao {
     @Upsert
     suspend fun upsertObligation(entity: ObligationEntity)
 
+    @Query("DELETE FROM obligations WHERE id = :id")
+    suspend fun deleteObligation(id: String)
+
     @Query("SELECT * FROM obligations WHERE settled = 0")
     suspend fun openObligations(): List<ObligationEntity>
 
@@ -179,6 +194,9 @@ interface PlanDao {
 
     @Upsert
     suspend fun upsertCredit(entity: CreditEntity)
+
+    @Query("DELETE FROM credits WHERE id = :id")
+    suspend fun deleteCredit(id: String)
 
     @Query("SELECT * FROM credits WHERE id = :id")
     suspend fun creditById(id: String): CreditEntity?

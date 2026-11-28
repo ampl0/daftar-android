@@ -3,6 +3,8 @@ package ir.daftar.app.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -226,3 +228,15 @@ fun CategoryDot(argb: Long) = Dot(Color(argb.toULong().toLong() and 0xFFFFFFFFL.
 fun today(): JalaliDate = JalaliDate.today(Zones.IRAN)
 
 fun unitLabel(unit: CurrencyUnit): String = if (unit == CurrencyUnit.TOMAN) "تومان" else "ریال"
+
+/** A small trash button used to delete rows in Plans / More. */
+@Composable
+fun DeleteIconButton(contentDescription: String = "حذف", onClick: () -> Unit) {
+    androidx.compose.material3.IconButton(onClick = onClick) {
+        androidx.compose.material3.Icon(
+            imageVector = Icons.Filled.Delete,
+            contentDescription = contentDescription,
+            tint = MaterialTheme.colorScheme.error,
+        )
+    }
+}
