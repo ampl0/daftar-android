@@ -77,6 +77,10 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.androidx.biometric)
+    // Force-upgrade androidx.fragment (biometric pulls 1.2.5, which is
+    // incompatible with androidx.activity:1.9.x and crashes when requesting
+    // runtime permissions via the Activity Result API).
+    implementation(libs.androidx.fragment)
     implementation(libs.kotlinx.coroutines.android)
 
     implementation(platform(libs.androidx.compose.bom))
