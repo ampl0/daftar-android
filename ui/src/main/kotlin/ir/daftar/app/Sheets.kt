@@ -1,6 +1,7 @@
 package ir.daftar.app
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -529,4 +530,145 @@ fun ExportPasswordDialog(title: String, onDismiss: () -> Unit, onConfirm: (CharA
             androidx.compose.material3.TextButton(onClick = onDismiss) { Text("انصراف") }
         },
     )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AddCategorySheet(vm: AppViewModel, state: UiState, onDismiss: () -> Unit) {
+    var title by remember { mutableStateOf("") }
+    var kind by remember { mutableStateOf(ir.daftar.core.model.CategoryKind.EXPENSE) }
+    var budget by remember { mutableStateOf("") }
+    val palette = listOf(
+        0xFF6B8E7B, 0xFFB5651D, 0xFF8A6BB5, 0xFF3B7A9E, 0xFFB54B6B, 0xFF7B8E3B,
+    )
+    var color by remember { mutableStateOf(palette.first()) }
+
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(Modifier.fillMaxWidth().padding(20.dp)) {
+            Text("دسته جدید", style = MaterialTheme.typography.headlineSmall)
+            Spacer(Modifier.height(10.dp))
+            OutlinedTextField(
+                value = title,
+                onValueChange = { title = it },
+                label = { Text("نام دسته (مثلاً خرید خانه)") },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+            )
+            Spacer(Modifier.height(10.dp))
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(ir.daftar.core.model.CategoryKind.entries.toList()) { k ->
+                    Pill(k.label, kind == k) { kind = k }
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            Text("رنگ", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                palette.forEach { c ->
+                    androidx.compose.material3.Surface(
+                        color = androidx.compose.ui.graphics.Color(c),
+                        shape = androidx.compose.foundation.shape.CircleShape,
+                        border = if (color == c) androidx.compose.foundation.BorderStroke(3.dp, MaterialTheme.colorScheme.onSurface) else null,
+                        modifier = Modifier
+                            .padding(1.dp)
+                            .width(34.dp)
+                            .height(34.dp)
+                            .clickable { color = c },
+                    ) {}
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            OutlinedTextField(
+                value = budget,
+                onValueChange = { budget = it },
+                label = { Text("بودجه ماهانه (اختیاری)") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+            )
+            Spacer(Modifier.height(16.dp))
+            Button(
+                onClick = {
+                    val budgetToman = Money.parseUserInput(budget, state.prefs.currency)?.let { it / 10 } ?: 0
+                    vm.addCategory(title, kind, color, budgetToman)
+                    onDismiss()
+                },
+                enabled = title.isNotBlank(),
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("ساخت دسته") }
+            Spacer(Modifier.height(20.dp))
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun LearnTemplateSheet(
+    vm: AppViewModel,
+    state: UiState,
+    sampleText: String,
+    defaultIssuer: String?,
+    onDismiss: () -> Unit,
+) {
+    var name by remember { mutableStateOf(defaultIssuer ?: "") }
+    var issuer by remember { mutableStateOf(defaultIssuer ?: "") }
+    var messageType by remember { mutableStateOf(ir.daftar.core.model.MessageType.BANK_TX) }
+    var amountValue by remember { mutableStateOf("") }
+    var accountValue by remember { mutableStateOf("") }
+    var balanceValue by remember { mutableStateOf("") }
+    var kindValue by remember { mutableStateOf("") }
+
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(Modifier.fillMaxWidth().padding(20.dp).verticalScroll(rememberScrollState())) {
+            Text("یاد گرفتن قالب از این پیامک", style = MaterialTheme.typography.titleLarge)
+            Spacer(Modifier.height(8.dp))
+            Text(
+                sampleText.take(400),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(12.dp))
+            OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("نام قالب") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(value = issuer, onValueChange = { issuer = it }, label = { Text("ناشر (اختیاری)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            Spacer(Modifier.height(8.dp))
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(ir.daftar.core.model.MessageType.entries.toList()) { t ->
+                    Pill(t.label, messageType == t) { messageType = t }
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            Text("مقدار هر فیلد را از متن پیامک کپی کن و اینجا بچسبان:", style = MaterialTheme.typography.bodySmall)
+            Spacer(Modifier.height(6.dp))
+            OutlinedTextField(value = amountValue, onValueChange = { amountValue = it }, label = { Text("مبلغ") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(value = balanceValue, onValueChange = { balanceValue = it }, label = { Text("مانده (اختیاری)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(value = accountValue, onValueChange = { accountValue = it }, label = { Text("حساب (اختیاری)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(value = kindValue, onValueChange = { kindValue = it }, label = { Text("نوع/عنوان (اختیاری)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            Spacer(Modifier.height(16.dp))
+            Button(
+                onClick = {
+                    val highlights = buildMap {
+                        if (amountValue.isNotBlank()) put("amount", amountValue)
+                        if (balanceValue.isNotBlank()) put("balance", balanceValue)
+                        if (accountValue.isNotBlank()) put("account", accountValue)
+                        if (kindValue.isNotBlank()) put("kind", kindValue)
+                    }
+                    vm.learnTemplate(
+                        name = name,
+                        issuerLabel = issuer.ifBlank { null },
+                        messageType = messageType,
+                        sampleText = sampleText,
+                        highlights = highlights,
+                    )
+                    onDismiss()
+                },
+                enabled = amountValue.isNotBlank(),
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("یاد بگیر") }
+            Spacer(Modifier.height(20.dp))
+        }
+    }
 }

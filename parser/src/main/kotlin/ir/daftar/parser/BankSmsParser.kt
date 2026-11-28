@@ -8,6 +8,7 @@ import ir.daftar.core.model.ReviewFlags
 import ir.daftar.core.model.TxDirection
 import java.time.Instant
 import java.time.ZoneId
+import java.util.TreeSet
 
 /**
  * Parses bank transaction SMS.
@@ -87,7 +88,7 @@ class BankSmsParser(private val zone: ZoneId = Zones.IRAN) {
                         }
                     }
                     parsedAmount != null && amountRaw == null -> amountRaw = segment
-                    bankName == null && index == 0 -> bankName = segment
+                    bankName == null && index == 0 -> bankName = firstBankToken(segment)
                     TxKinds.isKnown(segment) && kind == null -> kind = segment
                     description == null -> description = segment
                     else -> extras["segment_${extras.size}"] = segment
@@ -174,11 +175,77 @@ class BankSmsParser(private val zone: ZoneId = Zones.IRAN) {
         )
     }
 
-    private fun splitSegments(normalized: String): List<String> =
-        normalized.replace(" / ", "\n")
+    private fun splitSegments(normalized: String): List<String> {
+        // Real bank SMS arrive with three different layouts:
+        //   1) "/" separated:   "بانک / خرید:1,720,000- / حساب:93000 / مانده:116,145"
+        //   2) newline separated: each field on its own line (this is the most common
+        //      shape in Iranian bank SMS, e.g. Bank Melli)
+        //   3) space separated: the pipeline calls this parser with a *single-line*
+        //      normalization, where those newlines have already become spaces.
+        // We must handle all three. Split on NEWLINES and " / " first, then split any
+        // resulting oversized segment on field boundaries (a known key or the MMDD date).
+        val byLine = normalized
+            .replace(" / ", "\n")
             .split('\n')
             .map { it.trim().trim('-').trim() }
             .filter { it.isNotEmpty() }
+
+        val out = ArrayList<String>()
+        for (line in byLine) {
+            val at = boundaryIndices(line)
+            if (at.isEmpty()) {
+                out += line
+                continue
+            }
+            var start = 0
+            for (idx in at) {
+                if (idx > start) {
+                    val piece = line.substring(start, idx).trim().trim('-').trim()
+                    if (piece.isNotEmpty()) out += piece
+                }
+                start = idx
+            }
+            val tail = line.substring(start).trim().trim('-').trim()
+            if (tail.isNotEmpty()) out += tail
+        }
+        return out
+    }
+
+    /**
+     * Indices where a new field begins inside a space-joined bank line, i.e. at the
+     * first character of a known key token ("حساب", "مانده", "خریداینترنتی",
+     * "پایانه فروش") or of the trailing "MMDD HH:mm" stamp. Used only when the line
+     * has no line breaks (the single-line normalization).
+     */
+    private fun boundaryIndices(line: String): List<Int> {
+        val indices = TreeSet<Int>()
+        // The date stamp: "0903-13:03" or "0903 13:03".
+        Regex("(?<![\\d/])(\\d{2})(\\d{2})\\s*[-/]\\s*(\\d{1,2}):(\\d{2})").findAll(line).forEach { m ->
+            val month = m.groupValues[1].toIntOrNull() ?: 0
+            val day = m.groupValues[2].toIntOrNull() ?: 0
+            if (month in 1..12 && day in 1..31) indices += m.range.first
+        }
+        // Known keys. Match the token right before a colon, then rewind to the start
+        // of that token (its first non-space character) to get the field boundary.
+        Regex("([^\\s:/]{2,20})\\s*:").findAll(line).forEach { m ->
+            val colonAt = m.range.last
+            var start = colonAt - 1
+            while (start >= 0 && line[start] != ' ' && line[start] != '\n') start--
+            start++
+            val token = line.substring(start, colonAt).replace(" ", "").trim('-')
+            if (token in accountKeys || token in balanceKeys || token in ignoreKeys ||
+                TxKinds.isKnown(token) || token == "کارمزد" || token == "کارمزدانتقال"
+            ) {
+                indices += start
+            }
+        }
+        // Labels that introduce a value WITHOUT a colon: "مبلغ 1,538,460", "رمز 4646464".
+        // These appear in the terse Melli purchase SMS which has no colons at all.
+        Regex("(?<![^\\s])(مبلغ|رمز پویا|رمز ثابت|رمز|مانده|موجودی|کارمزد)\\s+([0-9][0-9,\\u066C.]*)")
+            .findAll(line).forEach { m -> indices += m.range.first }
+        indices -= 0
+        return indices.toList()
+    }
 
     private fun cleanNumber(value: String): String =
         value.trim().removeSuffix("-").removeSuffix("+").trim()
@@ -190,4 +257,18 @@ class BankSmsParser(private val zone: ZoneId = Zones.IRAN) {
 
     private fun compact(value: String?): String =
         (value ?: "").replace(" ", "").replace("\u200C", "")
+
+    /**
+     * The first segment is usually the bank name, but when the layout is terse the
+     * parser's boundary splitting can leave a long leading fragment (e.g.
+     * "بانک ملی خرید فروش مستقیم بسته-از طر"). Keep a clean, short issuer label:
+     * truncate at the first transaction-kind word and cap the length.
+     */
+    private fun firstBankToken(segment: String): String {
+        val cleaned = segment.trim().trim('-').trim()
+        // Cut at the first known kind word so the label ends at the bank name.
+        val kindHit = cleaned.split(" ").indexOfFirst { TxKinds.isKnown(it) }
+        val cut = if (kindHit > 0) cleaned.split(" ").take(kindHit).joinToString(" ") else cleaned
+        return cut.take(40).trim()
+    }
 }

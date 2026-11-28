@@ -71,6 +71,27 @@ class LedgerRepository(
         audit("category", category.id, AuditAction.UPDATE, category.title)
     }
 
+    /** Creates a user-defined category and returns it. Ids are stable and auditable. */
+    suspend fun addCategory(
+        title: String,
+        kind: ir.daftar.core.model.CategoryKind,
+        colorArgb: Long,
+        budgetRial: Long = 0,
+    ): Category {
+        val existing = allCategories().maxOfOrNull { it.sortOrder } ?: 0
+        val category = Category(
+            id = "cat-user-${System.currentTimeMillis()}",
+            title = title.trim(),
+            kind = kind,
+            colorArgb = colorArgb,
+            budgetRial = budgetRial,
+            sortOrder = existing + 1,
+            archived = false,
+        )
+        saveCategory(category)
+        return category
+    }
+
     suspend fun saveCounterparty(counterparty: Counterparty) {
         db.counterpartyDao().upsert(counterparty.toEntity())
     }

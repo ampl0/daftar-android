@@ -240,6 +240,17 @@ interface SmsDao {
     @Query("SELECT * FROM parse_results WHERE needsReview = 1 ORDER BY createdAt DESC")
     fun observeReviewQueue(): Flow<List<ParseResultEntity>>
 
+    @Query(
+        """
+        SELECT p.*, s.body AS smsBody, s.address AS smsAddress, s.receivedAt AS smsReceivedAt
+        FROM parse_results p
+        LEFT JOIN sms_raw s ON s.id = p.smsRawId
+        WHERE p.needsReview = 1
+        ORDER BY p.createdAt DESC
+        """
+    )
+    fun observeReviewQueueWithSms(): Flow<List<ReviewItemProjection>>
+
     @Query("SELECT * FROM parse_results WHERE smsRawId = :smsId LIMIT 1")
     suspend fun parseForSms(smsId: String): ParseResultEntity?
 

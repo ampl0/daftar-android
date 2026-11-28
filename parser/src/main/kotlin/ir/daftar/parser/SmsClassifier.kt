@@ -57,7 +57,7 @@ object SmsClassifier {
         val compact = normalized.replace(" ", "")
         val markers = listOf(
             "مانده", "حساب:", "برداشت", "واریز", "خریداینترنتی", "پایانهفروش",
-            "انتقال", "کارمزد", "موجودی",
+            "انتقال", "کارمزد", "موجودی", "خرید",
         )
         val score = markers.count { compact.contains(it) }
         val hasSlashStructure = normalized.contains(" / ")
@@ -65,6 +65,9 @@ object SmsClassifier {
             "(خرید|برداشت|واریز|پایانه فروش|انتقال|کارمزد)\\s*:?\\s*[0-9][0-9,]*\\s*[-+]?"
         ).containsMatchIn(normalized)
         return when {
+            // A balance field plus any second marker is the strongest, layout-agnostic
+            // signal: real bank SMS always report the resulting balance.
+            compact.contains("مانده") && score >= 2 -> true
             score >= 2 -> true
             score >= 1 && hasSlashStructure -> true
             score >= 1 && hasKindWithAmount -> true

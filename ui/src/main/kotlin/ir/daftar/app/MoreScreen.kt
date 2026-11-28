@@ -44,6 +44,7 @@ fun MoreScreen(vm: AppViewModel, state: UiState, onOpenReview: () -> Unit) {
     var showPasswordDialog by remember { mutableStateOf(false) }
     var password by remember { mutableStateOf<CharArray?>(null) }
     var confirmWipe by remember { mutableStateOf(false) }
+    var showAddCategory by remember { mutableStateOf(false) }
 
     val createJson = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json"),
@@ -176,6 +177,26 @@ fun MoreScreen(vm: AppViewModel, state: UiState, onOpenReview: () -> Unit) {
                         Text("${template.hitCount} بار", style = MaterialTheme.typography.bodySmall)
                     }
                 }
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "قالب دلخواه را از روی یک پیامک در صندوق بررسی بساز («یاد گرفتن قالب»).",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            SectionCard(title = "دسته‌ها") {
+                if (state.categories.isEmpty()) {
+                    EmptyHint("هنوز دسته‌ای نداری.")
+                }
+                state.categories.take(8).forEach { category ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(category.title, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                        Text(category.kind.label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                Button(onClick = { showAddCategory = true }, modifier = Modifier.fillMaxWidth()) { Text("دسته جدید") }
             }
         }
 
@@ -238,6 +259,10 @@ fun MoreScreen(vm: AppViewModel, state: UiState, onOpenReview: () -> Unit) {
                 }
             }
         }
+    }
+
+    if (showAddCategory) {
+        AddCategorySheet(vm = vm, state = state, onDismiss = { showAddCategory = false })
     }
 
     if (showPasswordDialog) {

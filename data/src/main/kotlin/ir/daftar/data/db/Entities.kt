@@ -1,5 +1,6 @@
 package ir.daftar.data.db
 
+import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -250,6 +251,19 @@ data class ParseResultEntity(
     val templateId: String?,
     val createdAt: Long,
 )
+
+/**
+ * A review item joined with its raw SMS so the review screen can always show the
+ * original message text — even when the SMS is older than the "recent" window the
+ * UI otherwise loads. `smsBody` is null only if the raw row was pruned.
+ */
+data class ReviewItemProjection(
+    @Embedded val parse: ParseResultEntity,
+    val smsBody: String?,
+    val smsAddress: String?,
+    val smsReceivedAt: Long?,
+)
+
 
 @Entity(tableName = "sms_sources")
 data class SourceEntity(

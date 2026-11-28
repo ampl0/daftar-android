@@ -66,6 +66,7 @@ data class UiState(
     val obligations: List<Obligation> = emptyList(),
     val sources: List<SmsSourceSetting> = emptyList(),
     val review: List<ParseResultRecord> = emptyList(),
+    val reviewItems: List<ir.daftar.core.model.ReviewItem> = emptyList(),
     val templates: List<TemplateRule> = emptyList(),
     val learned: List<LearnedRule> = emptyList(),
     val sms: List<SmsRaw> = emptyList(),
@@ -115,6 +116,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { plans.obligations.collect { v -> _ui.update { it.copy(obligations = v) } } }
         viewModelScope.launch { smsRepo.sources.collect { v -> _ui.update { it.copy(sources = v) } } }
         viewModelScope.launch { smsRepo.reviewQueue.collect { v -> _ui.update { it.copy(review = v) } } }
+        viewModelScope.launch { smsRepo.reviewItems.collect { v -> _ui.update { it.copy(reviewItems = v) } } }
         viewModelScope.launch { smsRepo.templates.collect { v -> _ui.update { it.copy(templates = v) } } }
         viewModelScope.launch { smsRepo.recentSms.collect { v -> _ui.update { it.copy(sms = v) } } }
     }
@@ -255,6 +257,60 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             val category = ledger.allCategories().firstOrNull { it.id == categoryId } ?: return@launch
             ledger.saveCategory(category.copy(budgetRial = budgetToman * 10))
+        }
+    }
+
+    /** Creates the user's own category (spec §11: custom categories). */
+    fun addCategory(
+        title: String,
+        kind: ir.daftar.core.model.CategoryKind,
+        colorArgb: Long,
+        budgetToman: Long = 0,
+    ) {
+        val clean = title.trim()
+        if (clean.isEmpty()) {
+            _ui.update { it.copy(toast = "نام دسته را بنویس") }
+            return
+        }
+        viewModelScope.launch {
+            ledger.addCategory(
+                title = clean,
+                kind = kind,
+                colorArgb = colorArgb,
+                budgetRial = budgetToman * 10,
+            )
+            _ui.update { it.copy(toast = "دسته «$clean» ساخته شد") }
+        }
+    }
+
+    /**
+     * Builds an extractor template from a sample the user corrected (spec §4/§6).
+     * `highlights` maps a field name (amount, balance, account, due, billid,
+     * paymentid, kind, merchant, expires) to the exact substring the user marked.
+     */
+    fun learnTemplate(
+        name: String,
+        issuerLabel: String?,
+        messageType: ir.daftar.core.model.MessageType,
+        sampleText: String,
+        highlights: Map<String, String>,
+    ) {
+        val rule = runCatching {
+            ir.daftar.parser.TemplateLearner.buildRule(
+                name = name,
+                issuerLabel = issuerLabel,
+                messageType = messageType,
+                sampleText = sampleText,
+                highlights = highlights,
+            )
+        }.getOrNull()
+        if (rule == null) {
+            _ui.update { it.copy(toast = "از این نمونه قالب ساخته نشد؛ فیلدها را دقیق‌تر انتخاب کن") }
+            return
+        }
+        viewModelScope.launch {
+            smsRepo.saveTemplate(rule)
+            _ui.update { it.copy(toast = "قالب «${rule.name}» یاد گرفته شد") }
         }
     }
 

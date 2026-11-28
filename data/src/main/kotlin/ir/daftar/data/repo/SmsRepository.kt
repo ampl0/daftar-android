@@ -3,6 +3,7 @@ package ir.daftar.data.repo
 import ir.daftar.core.model.LearnedRule
 import ir.daftar.core.model.MessageType
 import ir.daftar.core.model.ParseResultRecord
+import ir.daftar.core.model.ReviewItem
 import ir.daftar.core.model.SmsRaw
 import ir.daftar.core.model.SmsSourceSetting
 import ir.daftar.core.model.TemplateRule
@@ -20,6 +21,9 @@ class SmsRepository(private val db: DaftarDatabase) {
     val sources: Flow<List<SmsSourceSetting>> = db.smsDao().observeSources().map { it.map { s -> s.toModel() } }
     val reviewQueue: Flow<List<ParseResultRecord>> =
         db.smsDao().observeReviewQueue().map { it.map { r -> r.toModel() } }
+    /** Review items joined with their raw SMS so the text is always available. */
+    val reviewItems: Flow<List<ReviewItem>> =
+        db.smsDao().observeReviewQueueWithSms().map { it.map { r -> r.toModel() } }
     val templates: Flow<List<TemplateRule>> = db.smsDao().observeTemplates().map { it.map { t -> t.toModel() } }
     val learnedRules: Flow<List<LearnedRule>> =
         db.smsDao().observeLearnedRules().map { it.map { r -> r.toModel() } }

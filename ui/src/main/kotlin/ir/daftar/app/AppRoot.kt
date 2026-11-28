@@ -240,6 +240,8 @@ fun LockScreen(state: UiState, vm: AppViewModel, onUnlock: () -> Unit) {
 
 @Composable
 fun ReviewScreen(vm: AppViewModel, state: UiState, onBack: () -> Unit) {
+    var learnBody by remember { mutableStateOf<String?>(null) }
+    var learnIssuer by remember { mutableStateOf<String?>(null) }
     androidx.compose.foundation.lazy.LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
@@ -252,13 +254,19 @@ fun ReviewScreen(vm: AppViewModel, state: UiState, onBack: () -> Unit) {
                 Text("صندوق بررسی", style = MaterialTheme.typography.headlineSmall)
             }
         }
-        if (state.review.isEmpty()) {
+        if (state.reviewItems.isEmpty()) {
             item { ir.daftar.app.ui.EmptyHint("چیزی برای بررسی نیست. پیامک‌های نامشناخته اینجا می‌مانند تا خودت تصمیم بگیری.") }
         }
-        items(state.review, key = { it.id }) { item ->
+        items(state.reviewItems, key = { it.parseId }) { item ->
             val raw = state.sms.firstOrNull { it.id == item.smsRawId }
+            val body = item.smsBody ?: raw?.body
             ir.daftar.app.ui.SectionCard {
-                Text(item.messageType.label, style = MaterialTheme.typography.titleSmall)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(item.messageType.label, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                    item.smsAddress?.let { addr ->
+                        Text(addr, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
                 Text(
                     "اطمینان ${"%.0f".format(item.confidence * 100)}٪" + if (item.reviewReasons.isNotEmpty()) " · " + item.reviewReasons.joinToString(", ") else "",
                     style = MaterialTheme.typography.bodySmall,
@@ -267,17 +275,32 @@ fun ReviewScreen(vm: AppViewModel, state: UiState, onBack: () -> Unit) {
                 Spacer(Modifier.height(6.dp))
                 Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = MaterialTheme.shapes.small) {
                     Text(
-                        raw?.body?.take(400) ?: item.extractionJson.take(200),
+                        body?.take(600) ?: "متن پیامک در دسترس نیست (پیامک خام پاک شده است).",
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.padding(10.dp),
                     )
                 }
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { vm.markReviewHandled(item.id) }) { Text("بررسی شد") }
+                    Button(onClick = { vm.markReviewHandled(item.parseId) }) { Text("بررسی شد") }
+                    if (body != null) {
+                        androidx.compose.material3.OutlinedButton(
+                            onClick = { learnBody = body; learnIssuer = item.smsAddress },
+                        ) { Text("یاد گرفتن قالب") }
+                    }
                 }
             }
         }
+    }
+
+    if (learnBody != null) {
+        LearnTemplateSheet(
+            vm = vm,
+            state = state,
+            sampleText = learnBody!!,
+            defaultIssuer = learnIssuer,
+            onDismiss = { learnBody = null },
+        )
     }
 }
 

@@ -16,6 +16,7 @@ import ir.daftar.core.model.ParseResultRecord
 import ir.daftar.core.model.RecurringOccurrence
 import ir.daftar.core.model.RecurringRule
 import ir.daftar.core.model.Reminder
+import ir.daftar.core.model.ReviewItem
 import ir.daftar.core.model.SmsRaw
 import ir.daftar.core.model.SmsSourceSetting
 import ir.daftar.core.model.TemplateRule
@@ -296,6 +297,20 @@ fun ParseResultRecord.toEntity() = ParseResultEntity(
     id, smsRawId, messageType, confidence, extractionJson, needsReview,
     reviewReasons.joinToString(prefix = "[", postfix = "]") { "\"${it.replace("\"", "")}\"" },
     reviewedAt.toMillis(), templateId, createdAt.toEpochMilli(),
+)
+
+fun ReviewItemProjection.toModel() = ReviewItem(
+    parseId = parse.id,
+    smsRawId = parse.smsRawId,
+    messageType = parse.messageType,
+    confidence = parse.confidence,
+    reviewReasons = parse.reviewReasonsJson.trim('[', ']').split(',')
+        .map { it.trim().trim('"') }.filter { it.isNotEmpty() },
+    extractionJson = parse.extractionJson,
+    smsBody = smsBody,
+    smsAddress = smsAddress,
+    smsReceivedAt = smsReceivedAt?.let { Instant.ofEpochMilli(it) },
+    createdAt = Instant.ofEpochMilli(parse.createdAt),
 )
 
 fun SourceEntity.toModel() = SmsSourceSetting(

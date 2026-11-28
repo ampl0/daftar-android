@@ -135,6 +135,23 @@ data class ParseResultRecord(
     val createdAt: Instant = Instant.EPOCH,
 )
 
+/**
+ * A review-queue entry together with the original SMS text, so the review screen
+ * can always show the message that produced it.
+ */
+data class ReviewItem(
+    val parseId: String,
+    val smsRawId: String,
+    val messageType: MessageType,
+    val confidence: Double,
+    val reviewReasons: List<String>,
+    val extractionJson: String,
+    val smsBody: String?,
+    val smsAddress: String?,
+    val smsReceivedAt: Instant?,
+    val createdAt: Instant = Instant.EPOCH,
+)
+
 /** A regex template for one issuer; editable inside the app. */
 data class TemplateRule(
     val id: String,

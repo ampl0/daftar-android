@@ -190,7 +190,18 @@ enum class ReminderType {
         }
 }
 
-enum class CategoryKind { EXPENSE, INCOME, TRANSFER }
+enum class CategoryKind {
+    EXPENSE,
+    INCOME,
+    TRANSFER;
+
+    val label: String
+        get() = when (this) {
+            EXPENSE -> "هزینه"
+            INCOME -> "درآمد"
+            TRANSFER -> "انتقال"
+        }
+}
 
 enum class CounterpartyKind {
     PERSON,
