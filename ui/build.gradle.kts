@@ -33,6 +33,18 @@ android {
         }
     }
 
+    splits {
+        // Emit one APK per ABI so each device downloads only its own native
+        // libraries (libsqlcipher.so alone is ~4-6 MB per architecture).
+        // A small universal APK is also produced as a fallback.
+        abi {
+            isEnable = true
+            reset()
+            include("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
+            isUniversalApk = true
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
