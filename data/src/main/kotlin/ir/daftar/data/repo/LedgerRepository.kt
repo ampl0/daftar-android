@@ -52,9 +52,6 @@ class LedgerRepository(
             )
             db.accountDao().upsert(cash.toEntity())
         }
-        if (db.auditDao().observeRecent(1).let { true } && db.accountDao().getAll().isEmpty()) {
-            // no-op: kept for clarity, audit is written by mutations
-        }
     }
 
     suspend fun allAccounts(): List<Account> = db.accountDao().getAll().map { it.toModel() }
@@ -82,14 +79,18 @@ class LedgerRepository(
     suspend fun ensureAccountFor(digits: String?, issuer: String?): Account? {
         if (digits.isNullOrBlank()) return null
         val existing = db.accountDao().byDigits(digits)
-        if (existing.isNotEmpty()) {
-            val sameIssuer = existing.firstOrNull {
-                issuer == null || it.issuerLabel == null || it.issuerLabel == issuer
-            }
-            return (sameIssuer ?: existing.first()).toModel()
-        }
+        // Last digits alone are not an identity: two different banks can both end in
+        // 93000. Prefer an exact issuer match, adopt an unlabeled placeholder, and only
+        // fall back to "any" when the SMS itself does not name a bank.
+        val match = existing.firstOrNull { issuer != null && it.issuerLabel == issuer }
+            ?: existing.firstOrNull { it.issuerLabel == null }
+            ?: existing.firstOrNull().takeIf { issuer == null }
+        if (match != null) return match.toModel()
+
         val account = Account(
-            id = "acc-$digits-${(1000..9999).random()}",
+            // Deterministic id: two concurrent SMS for a brand-new account no longer
+            // create two placeholder rows with random ids.
+            id = "acc-$digits-${(issuer ?: "unknown").hashCode()}",
             title = "حساب ${ir.daftar.core.model.Digits.toPersian(digits)}",
             kind = AccountKind.BANK,
             digitsHint = digits,

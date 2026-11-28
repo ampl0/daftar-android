@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="https://github.com/ampl0/daftar-android/actions/workflows/android.yml"><img alt="CI" src="https://github.com/ampl0/daftar-android/actions/workflows/android.yml/badge.svg"></a>
-  <img alt="tests" src="https://img.shields.io/badge/tests-76%20passing-brightgreen">
+  <img alt="tests" src="https://img.shields.io/badge/tests-79%20passing-brightgreen">
   <img alt="minSdk" src="https://img.shields.io/badge/minSdk-26-blue">
   <img alt="Kotlin" src="https://img.shields.io/badge/Kotlin-2.0.21-7f52ff?logo=kotlin&logoColor=white">
   <img alt="Compose" src="https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285f4?logo=jetpackcompose&logoColor=white">
@@ -65,7 +65,7 @@
 ## دانلود و نصب
 
 ۱. آخرین APK را از [صفحه Releases](https://github.com/ampl0/daftar-android/releases/latest) دانلود کنید
-   (`daftar-1.0.0-debug.apk`).
+   (`daftar-1.0.1-debug.apk`).
 ۲. در گوشی، «نصب از منابع نامشخص» را برای فایل‌منیجر یا مرورگر فعال کنید.
 ۳. نصب و اجرا. آنبوردینگ چهار قدمی مجوز `READ_SMS` می‌گیرد؛ بدون آن اپ کار می‌کند
    ولی پیامکی خوانده نمی‌شود.
@@ -115,14 +115,14 @@ SmsReceiver → SmsIngestionCoordinator → SmsPipeline → LedgerRepository →
 ## تست
 
 ```bash
-./gradlew test    # ۷۶ تست JVM، بدون نیاز به دستگاه یا امولاتور
+./gradlew test    # ۷۹ تست JVM، بدون نیاز به دستگاه یا امولاتور
 ```
 
 | ماژول | تست | چه چیزی را قفل می‌کند |
 | --- | --- | --- |
-| `core-model` | ۱۴ | تاریخ شمسی (کبیسه ۱۴۰۴، اسفند ۱۴۰۳)، فرمت و پارس پول |
+| `core-model` | ۱۵ | تاریخ شمسی (کبیسه ۱۴۰۴، اسفند ۱۴۰۳)، فرمت و پارس پول |
 | `parser` | ۴۰ | نمونه‌های پیامک سند، مرزها، OTP/تبلیغ، قالب یادگرفته، اعتبارسنجی LLM |
-| `rules-engine` | ۱۲ | دسته‌بندی، انتقال داخلی، قبض، تکرارشونده |
+| `rules-engine` | ۱۴ | دسته‌بندی، انتقال داخلی، قبض، تکرارشونده |
 | `forecast` | ۱۰ | پیش‌بینی موجودی و گزارش ماه |
 
 > اجرای اپ روی دستگاه واقعی در محیط ساخت بررسی نشده است (دستگاه/امولاتور موجود نبود).
@@ -199,7 +199,7 @@ first). Uncertain messages are never guessed: they go to a review queue.
 
 - Kotlin · Jetpack Compose · Material 3 · Room · SQLCipher · WorkManager · Coroutines/Flow
 - 9 Gradle modules, 4 of them pure Kotlin/JVM for fast, device-free tests
-- 76 unit tests · minSdk 26 · targetSdk 35 · build: `./gradlew test :ui:assembleDebug`
+- 79 unit tests · minSdk 26 · targetSdk 35 · build: `./gradlew test :ui:assembleDebug`
 - Installable APK in [Releases](https://github.com/ampl0/daftar-android/releases/latest)
 
 **Keywords:** android expense tracker, SMS parser, bank SMS, personal finance,

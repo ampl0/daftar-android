@@ -86,7 +86,7 @@ Screens (خانه/تراکنش‌ها/گزارش)، PlansScreen، MoreScreen، S
 `PinStore`، `MainActivity`، manifest با deep link `daftar://` و آیکون.
 
 ### گام ۹ — سبز کردن و مستندسازی
-`./gradlew test` → ۷۶ تست؛ `./gradlew :ui:assembleDebug` → APK. بعد README و
+`./gradlew test` → ۷۹ تست؛ `./gradlew :ui:assembleDebug` → APK. بعد README و
 DECISIONS/ASSUMPTIONS را با **اعداد واقعی** بنویسید (نه وعده).
 
 ## ۴. دام‌های واقعی این استک (وقت شما را نجات می‌دهند)
@@ -106,7 +106,7 @@ DECISIONS/ASSUMPTIONS را با **اعداد واقعی** بنویسید (نه �
 
 ## ۵. تعریف «تمام‌شده»
 
-- [ ] `./gradlew test` سبز، با شمارش دقیق تست‌ها (الان ۷۶: core-model ۱۴، parser ۴۰، rules-engine ۱۲، forecast ۱۰).
+- [ ] `./gradlew test` سبز، با شمارش دقیق تست‌ها (الان ۷۹: core-model ۱۵، parser ۴۰، rules-engine ۱۴، forecast ۱۰).
 - [ ] `./gradlew :ui:assembleDebug` سبز و `ui/build/outputs/apk/debug/ui-debug.apk` موجود.
 - [ ] نمونه‌های پیامک سند نیازمندی همه در تست‌ها پوشش داده شده‌اند.
 - [ ] `grep -rn "http" --include=*.kt` هیچ کلاینت شبکه‌ای در مسیر عادی نشان نمی‌دهد.

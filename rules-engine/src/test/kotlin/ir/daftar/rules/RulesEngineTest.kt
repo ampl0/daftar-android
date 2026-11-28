@@ -139,6 +139,25 @@ class RulesEngineTest {
     }
 
     @Test
+    fun `payment sms date anchors a bill issued weeks earlier`() {
+        val bill = Bill(
+            id = "b1",
+            type = BillType.WATER,
+            amountRial = 904_000,
+            issuedAt = at("2026/10/10"),
+            dueDate = JalaliDate(1405, 8, 10).toLocalDate(),
+            status = BillStatus.UNPAID,
+        )
+        val txns = listOf(tx("t1", 904_000, TxDirection.EXPENSE, "2026/11/01"))
+        val matcher = BillPaymentMatcher(zone)
+        assertTrue(matcher.match(listOf(bill), txns).isEmpty())
+        assertEquals(
+            1,
+            matcher.match(listOf(bill), txns, reference = at("2026/11/01")).size,
+        )
+    }
+
+    @Test
     fun `too large an amount difference is not matched`() {
         val bill = Bill(
             id = "b1",
@@ -238,6 +257,25 @@ class RulesEngineTest {
         assertTrue(chips.any { it.label == "خانواده/دوستان" })
         assertTrue(chips.any { it.label == "بدهی" })
         assertTrue(chips.size <= 5)
+    }
+
+    @Test
+    fun `late night learned rule wraps around midnight`() {
+        val suggester = ReasonSuggester(zone = zone)
+        val lateRule = LearnedRule(
+            id = "lr-late",
+            title = "خرید شبانه",
+            kind = "amount_range_time",
+            matchValue = "22-4",
+            minAmountRial = 100_000,
+            maxAmountRial = 200_000,
+            categoryId = "food",
+            reasonTemplate = "خرید شبانه",
+        )
+        assertTrue(suggester.ruleMatches(lateRule, tx("n1", 150_000, TxDirection.EXPENSE, "2026/11/27", hour = 23)))
+        assertTrue(suggester.ruleMatches(lateRule, tx("n2", 150_000, TxDirection.EXPENSE, "2026/11/27", hour = 2)))
+        assertTrue(!suggester.ruleMatches(lateRule, tx("n3", 150_000, TxDirection.EXPENSE, "2026/11/27", hour = 12)))
+        assertEquals("22-4", suggester.timeWindowFor(tx("n4", 150_000, TxDirection.EXPENSE, "2026/11/27", hour = 1)))
     }
 
     @Test

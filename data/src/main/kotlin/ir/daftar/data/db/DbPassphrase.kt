@@ -36,6 +36,14 @@ object DbPassphrase {
         val ivStored = prefs.getString(KEY_IV, null)
 
         if (stored != null && ivStored != null) {
+            // Fallback installs (Keystore unavailable) store the raw key with an empty
+            // IV. The old code treated that as a wrapped key, failed to unwrap it on the
+            // next launch, and threw — making the app permanently unusable after first run.
+            if (ivStored.isEmpty()) {
+                hardwareBacked = false
+                return runCatching { Base64.getDecoder().decode(stored) }
+                    .getOrElse { throw IllegalStateException("stored database key is corrupted") }
+            }
             val unwrapped = runCatching {
                 unwrap(
                     Base64.getDecoder().decode(stored),

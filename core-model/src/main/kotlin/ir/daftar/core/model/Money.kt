@@ -110,12 +110,21 @@ object Money {
                 val frac = parts[1].take(2).padEnd(2, '0')
                 val wholeLong = whole.toLongOrNull() ?: return null
                 val fracLong = frac.toLongOrNull() ?: return null
-                val base = wholeLong * 100 + fracLong
-                val rialValue = if (unit == CurrencyUnit.TOMAN) base * 10 else base
+                val base = runCatching { Math.addExact(Math.multiplyExact(wholeLong, 100L), fracLong) }
+                    .getOrNull() ?: return null
+                val rialValue = if (unit == CurrencyUnit.TOMAN) {
+                    runCatching { Math.multiplyExact(base, RIALS_PER_TOMAN) }.getOrNull() ?: return null
+                } else {
+                    base
+                }
                 return rialValue / 100
             }
         }
         val value = s.toLongOrNull() ?: return null
-        return if (unit == CurrencyUnit.TOMAN) value * RIALS_PER_TOMAN else value
+        return if (unit == CurrencyUnit.TOMAN) {
+            runCatching { Math.multiplyExact(value, RIALS_PER_TOMAN) }.getOrNull()
+        } else {
+            value
+        }
     }
 }

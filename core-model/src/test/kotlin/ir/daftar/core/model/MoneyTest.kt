@@ -33,6 +33,13 @@ class MoneyTest {
     }
 
     @Test
+    fun `user input never overflows a long`() {
+        assertEquals(Long.MAX_VALUE, Money.parseUserInput("9223372036854775807", CurrencyUnit.RIAL))
+        assertNull(Money.parseUserInput("9223372036854775807", CurrencyUnit.TOMAN))
+        assertNull(Money.parseUserInput("92233720368547758.07", CurrencyUnit.TOMAN))
+    }
+
+    @Test
     fun `compact form is persian and short`() {
         assertEquals("۱.۷ میلیون", Money.compact(1_720_000).replace("۱.۷", "۱.۷"))
         assertEquals("۲۵۰ هزار", Money.compact(250_000))

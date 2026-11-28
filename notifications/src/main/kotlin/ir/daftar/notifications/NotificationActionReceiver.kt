@@ -6,6 +6,8 @@ import android.content.Intent
 import android.net.Uri
 import ir.daftar.core.model.OccurrenceStatus
 import ir.daftar.core.model.ReasonStatus
+import ir.daftar.core.model.Reminder
+import ir.daftar.core.model.ReminderType
 import ir.daftar.data.db.DaftarDatabase
 import ir.daftar.data.db.toEntity
 import ir.daftar.data.repo.LedgerRepository
@@ -66,7 +68,15 @@ class NotificationActionReceiver : BroadcastReceiver() {
 
                     NotificationActions.ACTION_CREDIT_SPENT -> {
                         val creditId = intent.getStringExtra(NotificationActions.EXTRA_CREDIT_ID)
-                        openApp(appContext, "daftar://plans/credits/${creditId.orEmpty()}")
+                        // Package notifications use EXTRA_REMINDER_ID; both land on the
+                        // plans tab instead of silently falling back to the home tab.
+                        val reminderId = intent.getStringExtra(NotificationActions.EXTRA_REMINDER_ID)
+                        val link = when {
+                            !creditId.isNullOrBlank() -> "daftar://plans/credits/$creditId"
+                            !reminderId.isNullOrBlank() -> "daftar://plans/packages/$reminderId"
+                            else -> "daftar://plans"
+                        }
+                        openApp(appContext, link)
                     }
 
                     NotificationActions.ACTION_DISMISS_REMINDER -> {
@@ -84,13 +94,31 @@ class NotificationActionReceiver : BroadcastReceiver() {
 
                     NotificationActions.ACTION_SNOOZE -> {
                         val txId = intent.getStringExtra(NotificationActions.EXTRA_TRANSACTION_ID)
-                        if (txId != null) {
-                            ledger.updateTransaction(
-                                ledger.transactionById(txId)?.copy(
-                                    reasonStatus = ReasonStatus.NEEDS_REASON,
-                                ) ?: return@launch,
-                                "snoozed",
-                            )
+                        val occurrenceId = intent.getStringExtra(NotificationActions.EXTRA_OCCURRENCE_ID)
+                        when {
+                            txId != null -> {
+                                ledger.updateTransaction(
+                                    ledger.transactionById(txId)?.copy(
+                                        reasonStatus = ReasonStatus.NEEDS_REASON,
+                                    ) ?: return@launch,
+                                    "snoozed",
+                                )
+                            }
+                            // The recurring reminder's "هنوز نه" button used to be a
+                            // no-op because it only carried an occurrence id.
+                            occurrenceId != null -> {
+                                val reminder = Reminder(
+                                    id = "rem-snooze-$occurrenceId",
+                                    type = ReminderType.RECURRING_MISSING,
+                                    title = "یادآوری دوباره",
+                                    body = "هنوز ثبت نشده — اگر انجام شد، از برنامه ثبت کن.",
+                                    triggerAt = Instant.now().plusSeconds(2 * 3600),
+                                    relatedId = occurrenceId,
+                                    createdAt = Instant.now(),
+                                )
+                                plans.saveReminder(reminder)
+                                ReminderScheduler(appContext).schedule(reminder)
+                            }
                         }
                     }
                 }

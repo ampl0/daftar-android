@@ -60,7 +60,9 @@ class SmsRepository(private val db: DaftarDatabase) {
         } else {
             db.smsDao().upsertSource(
                 existing.copy(
-                    messageCount = Math.max(existing.messageCount, messageCount),
+                    // The coordinator reports one newly seen message per call, so this
+                    // must add up. Using max() here froze every source at "1 پیامک".
+                    messageCount = existing.messageCount + messageCount.coerceAtLeast(0),
                     label = existing.label ?: label,
                     lastSeenAt = lastSeenAt ?: existing.lastSeenAt,
                     suggestedType = existing.suggestedType ?: suggestedType,

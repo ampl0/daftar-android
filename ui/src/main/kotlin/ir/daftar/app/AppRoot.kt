@@ -83,12 +83,16 @@ fun AppRoot(
                 showAdd = true
                 onDeepLinkHandled()
             }
-            link.startsWith("daftar://bills") -> {
+            link.startsWith("daftar://bills") || link.startsWith("daftar://plans") -> {
                 tab = 3
                 onDeepLinkHandled()
             }
-            link.startsWith("daftar://review") -> {
+            link.startsWith("daftar://review") || link.startsWith("daftar://duplicates") -> {
                 tab = 5
+                onDeepLinkHandled()
+            }
+            link.startsWith("daftar://home") -> {
+                tab = 0
                 onDeepLinkHandled()
             }
             else -> {

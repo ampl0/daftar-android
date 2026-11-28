@@ -146,14 +146,16 @@ class ReasonSuggester(
         return tx.amountRial in min..max
     }
 
-    /** matchValue for amount_range_time is "18-23" (hour window). */
+    /** matchValue for amount_range_time is "18-23" (hour window), or "22-4" across midnight. */
     private fun withinTimeWindow(rule: LearnedRule, tx: Transaction): Boolean {
         val parts = rule.matchValue.split("-")
         if (parts.size != 2) return true
-        val from = parts[0].toIntOrNull() ?: return true
-        val to = parts[1].toIntOrNull() ?: return true
+        val from = parts[0].toIntOrNull()?.takeIf { it in 0..23 } ?: return true
+        val to = parts[1].toIntOrNull()?.takeIf { it in 0..23 } ?: return true
         val hour = tx.occurredAt.atZone(zone).hour
-        return hour in from..to
+        // A late-night band such as 22-4 wraps around midnight; `hour in 22..4`
+        // would be an empty range and silently disable the learned rule.
+        return if (from <= to) hour in from..to else hour >= from || hour <= to
     }
 
     /** Learning from a correction: "پایانه فروش + ~۳۹۰ هزار + عصر → خوراک". */

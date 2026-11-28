@@ -360,8 +360,15 @@ class SmsIngestionCoordinator(
 
         if (bill != null) {
             val candidates = ledger.allTransactions()
-            val match = billMatcher.match(listOf(bill), candidates, maxDays = 2, maxAmountDifferenceRial = 10_000)
-                .firstOrNull { it.billId == bill.id }
+            // Compare the withdrawal with the payment SMS, not with the (possibly
+            // weeks older) bill issue date, otherwise a normal late payment never links.
+            val match = billMatcher.match(
+                listOf(bill),
+                candidates,
+                maxDays = 2,
+                maxAmountDifferenceRial = 10_000,
+                reference = receivedAt,
+            ).firstOrNull { it.billId == bill.id }
             if (match != null) {
                 val tx = candidates.firstOrNull { it.id == match.transactionId }
                 if (tx != null) {
@@ -375,10 +382,39 @@ class SmsIngestionCoordinator(
                         "bill matched via sms:$smsId",
                     )
                 }
+                plans.markBillPaid(bill.id, receivedAt, extraction.amountRial, match.transactionId)
+                notifier.cancelReason(bill.id)
+                return match.transactionId
             }
-            plans.markBillPaid(bill.id, receivedAt, extraction.amountRial, match?.transactionId)
+
+            // The bill is known but its bank withdrawal is not in the ledger yet.
+            // Record the payment itself; marking the bill paid without a transaction
+            // silently loses the money from balances and reports.
+            val paidAmount = extraction.amountRial
+            if (paidAmount == null) {
+                plans.markBillPaid(bill.id, receivedAt, null, null)
+                notifier.cancelReason(bill.id)
+                return null
+            }
+            val tx = Transaction(
+                id = "tx-paid-${Dedup.sha256(smsId).take(16)}",
+                amountRial = paidAmount,
+                direction = TxDirection.EXPENSE,
+                occurredAt = receivedAt,
+                billId = bill.id,
+                categoryId = SeedData.CAT_BILLS,
+                reason = "قبض ${bill.type.label}",
+                reasonStatus = ReasonStatus.AUTO_CONFIRMED,
+                source = TxSource.BILL_MATCH,
+                smsRawId = smsId,
+                confidence = extraction.confidence,
+                createdAt = Instant.now(),
+                updatedAt = Instant.now(),
+            )
+            ledger.addTransaction(tx, "bill paid via sms:$smsId")
+            plans.markBillPaid(bill.id, receivedAt, paidAmount, tx.id)
             notifier.cancelReason(bill.id)
-            return match?.transactionId
+            return tx.id
         }
 
         // Unknown bill identity: keep it as a bill payment so the money is still recorded.
@@ -404,6 +440,30 @@ class SmsIngestionCoordinator(
     private suspend fun handleTelecomPayment(extraction: Extraction, smsId: String, receivedAt: Instant): String? {
         val amount = extraction.amountRial ?: return null
         val reason = "قبض موبایل ${extraction.operatorLabel ?: ""}".trim()
+
+        // A telecom confirmation usually arrives seconds after the bank withdrawal for
+        // the same payment. If that withdrawal is still waiting for a reason, attach the
+        // reason to it instead of inserting a second row: the old order created the new
+        // transaction first, then "merged" the old one, so the amount was counted twice.
+        val nearby = ledger.allTransactions().firstOrNull {
+            it.direction.isSpending &&
+                it.reasonStatus == ReasonStatus.NEEDS_REASON &&
+                Math.abs(it.amountRial - amount) <= 10_000 &&
+                Math.abs(java.time.Duration.between(it.occurredAt, receivedAt).toHours()) <= 48
+        }
+        if (nearby != null) {
+            ledger.updateTransaction(
+                nearby.copy(
+                    reason = reason,
+                    categoryId = SeedData.CAT_BILLS,
+                    reasonStatus = ReasonStatus.AUTO_CONFIRMED,
+                ),
+                "telecom match",
+            )
+            notifier.cancelReason(nearby.id)
+            return nearby.id
+        }
+
         val tx = Transaction(
             id = "tx-telecom-${Dedup.sha256(smsId).take(16)}",
             amountRial = amount,
@@ -420,24 +480,6 @@ class SmsIngestionCoordinator(
             updatedAt = Instant.now(),
         )
         ledger.addTransaction(tx, "telecom payment")
-
-        // If a bank withdrawal of the same amount is already recorded, propose joining them.
-        val nearby = ledger.allTransactions().firstOrNull {
-            it.id != tx.id && it.direction.isSpending &&
-                Math.abs(it.amountRial - amount) <= 10_000 &&
-                Math.abs(java.time.Duration.between(it.occurredAt, receivedAt).toHours()) <= 48
-        }
-        if (nearby != null && nearby.reasonStatus == ReasonStatus.NEEDS_REASON) {
-            ledger.updateTransaction(
-                nearby.copy(
-                    reason = reason,
-                    categoryId = SeedData.CAT_BILLS,
-                    reasonStatus = ReasonStatus.AUTO_CONFIRMED,
-                ),
-                "telecom match",
-            )
-            notifier.cancelReason(nearby.id)
-        }
         return tx.id
     }
 

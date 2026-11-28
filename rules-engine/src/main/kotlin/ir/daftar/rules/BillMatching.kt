@@ -6,6 +6,7 @@ import ir.daftar.core.model.Transaction
 import ir.daftar.core.model.TxDirection
 import ir.daftar.core.model.Zones
 import ir.daftar.parser.Dedup
+import java.time.Instant
 import java.time.ZoneId
 
 /** A bank withdrawal that very likely paid a specific bill. */
@@ -29,6 +30,7 @@ class BillPaymentMatcher(private val zone: ZoneId = Zones.IRAN) {
         transactions: List<Transaction>,
         maxDays: Long = 2,
         maxAmountDifferenceRial: Long = 10_000,
+        reference: Instant? = null,
     ): List<BillMatch> {
         val openBills = bills.filter { it.status != BillStatus.PAID && it.remainingRial > 0 }
         val candidates = transactions
@@ -39,7 +41,10 @@ class BillPaymentMatcher(private val zone: ZoneId = Zones.IRAN) {
         val usedTransactions = mutableSetOf<String>()
 
         for (bill in openBills.sortedBy { it.dueDate }) {
-            val billTime = bill.issuedAt?.atZone(zone)?.toLocalDate()
+            // When a payment SMS is being processed, its arrival time is the useful
+            // anchor. Without it, fall back to the bill's issue date for callers that
+            // only have historical data.
+            val billTime = (reference ?: bill.issuedAt)?.atZone(zone)?.toLocalDate()
             val best = candidates
                 .filter { it.id !in usedTransactions }
                 .map { tx ->
