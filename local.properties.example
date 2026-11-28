@@ -1,0 +1,11 @@
+## Copy this file to local.properties and point sdk.dir at your Android SDK.
+## local.properties is intentionally ignored by git; never commit it.
+
+# Linux / macOS
+# sdk.dir=/home/you/Android/Sdk
+
+# macOS (default Android Studio location)
+# sdk.dir=/Users/you/Library/Android/sdk
+
+# Windows (escape backslashes)
+# sdk.dir=C\:\\Users\\you\\AppData\\Local\\Android\\Sdk

@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: سؤال و بحث
+    url: https://github.com/ampl0/daftar-android/discussions
+    about: برای سؤال، ایده اولیه یا کمک در ساخت قالب پیامک
+  - name: گزارش امنیتی خصوصی
+    url: https://github.com/ampl0/daftar-android/security/advisories/new
+    about: آسیب‌پذیری را عمومی گزارش نکنید
+  - name: راهنمای ساخت و عیب‌یابی
+    url: https://github.com/ampl0/daftar-android/blob/main/docs/BUILD-AND-RELEASE.md
+    about: خطاهای رایج بیلد و نصب

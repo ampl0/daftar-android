@@ -1,0 +1,37 @@
+name: پیشنهاد قابلیت
+description: ایده‌ای برای بهتر شدن دفتر
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: چه مشکلی دارید؟
+      description: به‌جای راه‌حل، موقعیت واقعی را توضیح دهید.
+      placeholder: "وقتی دو حساب دارم، انتقال بین‌شان گاهی هزینه ثبت می‌شود…"
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: چه چیزی پیشنهاد می‌کنید؟
+  - type: dropdown
+    id: area
+    attributes:
+      label: حوزه
+      options:
+        - پارس پیامک / پشتیبانی بانک جدید
+        - دسته‌بندی و قواعد
+        - گزارش و نمودار
+        - برنامه‌ها (قبض، قسط، تکرارشونده)
+        - اعلان و یادآور
+        - ظاهر و دسترسی‌پذیری
+        - حریم خصوصی و امنیت
+        - سایر
+  - type: checkboxes
+    id: constraints
+    attributes:
+      label: با قواعد پروژه سازگار است؟
+      options:
+        - label: این قابلیت داده‌ای به شبکه نمی‌فرستد (یا پشت سوئیچ دستی است)
+        - label: این قابلیت مبلغ/تاریخ را حدس نمی‌زند
+        - label: "`docs/AI-AGENT-GUIDE.md` را خوانده‌ام"

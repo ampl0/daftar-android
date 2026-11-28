@@ -1,0 +1,4 @@
+-keep class net.zetetic.database.** { *; }
+-keep class net.sqlcipher.** { *; }
+-keep class androidx.room.** { *; }
+-keepclassmembers class ir.daftar.data.db.** { *; }

@@ -1,0 +1,53 @@
+name: گزارش باگ
+description: چیزی درست کار نمی‌کند (پارس پیامک، اعلان، UI، داده)
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ممنون که گزارش می‌دهید. **متن پیامک را با شماره کارت، شماره حساب، نام و
+        شماره تماس تغییر‌داده‌شده** بگذارید؛ اطلاعات واقعی را حذف کنید.
+  - type: input
+    id: version
+    attributes:
+      label: نسخه دفتر
+      placeholder: "1.0.0 (از صفحه درباره ما)"
+    validations:
+      required: true
+  - type: input
+    id: android
+    attributes:
+      label: نسخه اندروید و نام دستگاه
+      placeholder: "Android 14 — Pixel 7"
+  - type: input
+    id: bank
+    attributes:
+      label: بانک / فرستنده پیامک
+      placeholder: "بانک ملی، 983000…"
+  - type: textarea
+    id: sms
+    attributes:
+      label: متن پیامک (ناشناس‌شده)
+      description: اعداد مبلغ/مانده را اگر لازم است نگه دارید، ولی شناسه‌ها را عوض کنید.
+      render: text
+  - type: textarea
+    id: expected
+    attributes:
+      label: انتظار داشتید چه بشود؟
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: واقعاً چه شد؟
+      description: مثلاً «در صندوق بررسی ماند»، «مبلغ اشتباه ثبت شد»، «اعلان نیامد».
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: بررسی‌های اولیه
+      options:
+        - label: مجوز خواندن پیامک داده شده است
+        - label: نسخه اپ را آخرین release دیده‌ام
+        - label: متن پیامک را از اطلاعات شخصی پاک کرده‌ام
